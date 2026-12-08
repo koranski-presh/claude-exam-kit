@@ -283,6 +283,21 @@ a.chip { text-decoration: none; color: inherit; }
 .lab-done { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; color: var(--muted); }
 .lab-done input { accent-color: var(--accent); width: 1rem; height: 1rem; }
 
+/* Done sections fold away; their header opens them again */
+.fold-btn { margin-left: auto; border: 0; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.fold-btn:hover { background: var(--tint); }
+.fold-btn[hidden] { display: none; }
+.wstep.folded { padding: 10px 16px; gap: 4px; opacity: 1; background: var(--good-soft); }
+.wstep.folded > :not(.wtop):not(h4) { display: none; }
+.wstep.folded > h4 { font-size: 0.95rem; font-weight: 500; color: var(--muted); }
+.can-fold > h4, .guide.can-fold > header h2 { cursor: pointer; }
+article.guide.folded { padding: 14px 22px; }
+article.guide.folded > :not(header) { display: none; }
+article.guide.folded header h2 { font-size: 1.15rem; }
+.gh-right { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.read-pill { display: none; font-size: 0.8rem; font-weight: 600; background: var(--good-soft); color: var(--good); padding: 3px 10px; border-radius: 999px; }
+.guide.can-fold .read-pill { display: inline-block; }
+
 footer { padding-block: 24px 40px; font-size: 0.85rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
@@ -3131,7 +3146,7 @@ Q.forEach(q => {
   $("#guide-list").innerHTML = DOMAINS.map(d => {
     const g = GUIDES[d.key];
     return `<article class="guide" id="g-${d.key}">
-      <header><h2>${d.name}</h2><span class="weight-pill">${d.w}% of the exam</span></header>
+      <header><h2>${d.name}</h2><span class="gh-right"><span class="read-pill">Read</span><span class="weight-pill">${d.w}% of the exam</span><button class="fold-btn" type="button" hidden>Show</button></span></header>
       <div class="stack" style="gap:8px"><h4>The blueprint says you can</h4><ul class="clean">${g.tasks.map(t => `<li>${t}</li>`).join("")}</ul></div>
       <div class="stack" style="gap:8px"><h4>Concepts to know</h4><ul class="clean">${g.concepts.map(t => `<li>${t}</li>`).join("")}</ul></div>
       <div class="trap"><b>Trap the exam likes.</b> ${g.traps}</div>
@@ -3406,6 +3421,41 @@ const mock = {
   },
 };
 
+// ---------- folding ----------
+// A section marked done (a guide read, a lab step or setup step ticked) folds down to its header.
+// Its done state is already saved, so it stays folded after a reload. Opening it again lasts for this visit.
+const unfolded = new Set();
+const foldKey = el => el.dataset.wstep ? "s:" + el.dataset.wstep : el.dataset.sstep ? "u:" + el.dataset.sstep : "g:" + el.id;
+function setFold(el, isDone) {
+  if (!el.querySelector(".fold-btn")) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "fold-btn"; b.hidden = true;
+    const top = el.querySelector(".wtop"); if (top) top.insertBefore(b, top.querySelector(".stepdone"));
+  }
+  const was = el.classList.contains("folded");
+  const f = isDone && !unfolded.has(foldKey(el));
+  el.classList.toggle("can-fold", isDone);
+  el.classList.toggle("folded", f);
+  const b = el.querySelector(".fold-btn");
+  b.hidden = !isDone; b.textContent = f ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!f));
+  return f && !was;
+}
+// fold right after it is marked done, and keep its header in view
+function foldNow(el, isDone) {
+  if (isDone) unfolded.delete(foldKey(el));
+  if (setFold(el, isDone)) requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect(), top = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdrh")) || 0;
+    if (r.top < top) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+function unfoldEl(el) { if (!el || !el.classList.contains("can-fold")) return; unfolded.add(foldKey(el)); setFold(el, true); }
+document.addEventListener("click", e => {
+  const t = e.target.closest(".fold-btn, .can-fold > h4, .guide.can-fold > header h2"); if (!t) return;
+  const el = t.closest(".can-fold"); if (!el) return;
+  const k = foldKey(el);
+  if (el.classList.contains("folded")) unfolded.add(k); else unfolded.delete(k);
+  setFold(el, true);
+});
+
 // ---------- labs ----------
 const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when an answer is truncated", "tags": ["Applications and Integration"], "level": "Core", "minutes": 25, "key": true, "steps": 4}, {"id": "errors", "title": "Retry logic that respects error classes", "tags": ["Applications and Integration"], "level": "Core", "minutes": 20, "key": true, "steps": 4}, {"id": "cache", "title": "Layered prompt caching", "tags": ["Model Selection and Optimization"], "level": "Core", "minutes": 30, "key": true, "steps": 4}, {"id": "tools", "title": "Manual tool loop with a well-designed tool", "tags": ["Tools and MCP", "Agents and Workflows"], "level": "Core", "minutes": 35, "key": true, "steps": 4}, {"id": "structured", "title": "Structured output with defensive parsing", "tags": ["Prompt and Context Engineering"], "level": "Core", "minutes": 25, "key": true, "steps": 3}, {"id": "ground", "title": "Grounded answers with citations and \"not found\"", "tags": ["Prompt and Context Engineering"], "level": "Core", "minutes": 20, "key": true, "steps": 3}, {"id": "eval", "title": "Golden set and a calibrated LLM judge", "tags": ["Eval, Testing and Debugging"], "level": "Stretch", "minutes": 45, "key": true, "steps": 4}, {"id": "batch", "title": "Overnight classification with the Batches API", "tags": ["Applications and Integration", "Model Selection and Optimization"], "level": "Core", "minutes": 25, "key": true, "steps": 2}, {"id": "mcp", "title": "Your own MCP server, used from Claude Code", "tags": ["Tools and MCP", "Claude Code"], "level": "Core", "minutes": 35, "key": false, "steps": 4}, {"id": "hook", "title": "A deterministic guardrail with a PreToolUse hook", "tags": ["Security and Safety", "Claude Code"], "level": "Core", "minutes": 25, "key": false, "steps": 4}, {"id": "inject", "title": "Layered prompt injection defense", "tags": ["Security and Safety"], "level": "Stretch", "minutes": 25, "key": true, "steps": 2}, {"id": "capstone", "title": "Support agent, end to end", "tags": ["All domains"], "level": "Capstone", "minutes": 120, "key": false, "steps": 6}];
 (function () {
@@ -3421,6 +3471,14 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
   const setupComplete = () => setupDone() >= SETUP_N;
   let showSetup = false;
   const prefs = store.get("ccdvf-lab-ui", {});
+  // a lab marked complete closes itself; its summary opens it again
+  const finishLab = id => setTimeout(() => {
+    const d = $("#lab-" + id); if (!d || !d.open) return;
+    d.open = false; refresh();
+    const all = [...document.querySelectorAll("details.lab")];
+    const t = d.hidden ? (all.slice(all.indexOf(d) + 1).find(x => !x.hidden) || $("#lab-path-panel")) : d;
+    t.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 450);
   function refresh() {
     let total = 0, finished = 0, next = setupComplete() ? null : "setup";
     LAB_META.forEach(m => {
@@ -3455,18 +3513,20 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
     $("#setup-panel").hidden = sOk && !showSetup;
     $("#setup-done").hidden = !sOk || showSetup;
     $("#setup-hide-row").hidden = !sOk;
-    document.querySelectorAll("[data-sstep]").forEach(w => w.classList.toggle("isdone", !!setup[w.dataset.sstep]));
-    document.querySelectorAll("[data-wstep]").forEach(w => w.classList.toggle("isdone", !!steps[w.dataset.wstep]));
+    document.querySelectorAll("[data-sstep]").forEach(w => { w.classList.toggle("isdone", !!setup[w.dataset.sstep]); setFold(w, !!setup[w.dataset.sstep]); });
+    document.querySelectorAll("[data-wstep]").forEach(w => { w.classList.toggle("isdone", !!steps[w.dataset.wstep]); setFold(w, !!steps[w.dataset.wstep]); });
   }
   function open(id, step) {
     let target;
     if (id === "setup") {
       showSetup = true; refresh();
       target = (step && document.querySelector(`[data-sstep="${step}"]`)) || $("#setup-panel");
+      if (step) unfoldEl(target);
     } else {
       const d = $("#lab-" + id); if (!d) return false;
       d.hidden = false; d.open = true;
       target = (step && d.querySelector(`[data-wstep="${id}:${step}"]`)) || d;
+      if (step) unfoldEl(target);
     }
     requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     return true;
@@ -3485,6 +3545,7 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
       const first = cb.checked && setup[cb.dataset.setup] === undefined;
       const was = setupComplete();
       setup[cb.dataset.setup] = cb.checked; store.set("ccdvf-setup", setup);
+      foldNow(cb.closest("[data-sstep]"), cb.checked);
       if (first) game.award(5, "Setup step done", true);
       if (!was && setupComplete()) {
         showSetup = false;
@@ -3530,17 +3591,19 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
   });
   document.querySelectorAll("[data-lab]").forEach(cb => {
     cb.checked = !!done[cb.dataset.lab];
-    cb.onchange = () => { done[cb.dataset.lab] = cb.checked; store.set("ccdvf-labs", done); if (cb.checked) game.onLab(cb.dataset.lab); refresh(); };
+    cb.onchange = () => { done[cb.dataset.lab] = cb.checked; store.set("ccdvf-labs", done); if (cb.checked) game.onLab(cb.dataset.lab); refresh(); if (cb.checked) finishLab(cb.dataset.lab); };
   });
   document.querySelectorAll("[data-step]").forEach(cb => {
     cb.checked = !!steps[cb.dataset.step];
     cb.onchange = () => {
       const first = cb.checked && steps[cb.dataset.step] === undefined;
       steps[cb.dataset.step] = cb.checked; store.set("ccdvf-lab-steps", steps);
+      foldNow(cb.closest("[data-wstep]"), cb.checked);
       if (first) game.award(5, "Step done", true);
       const id = cb.dataset.step.split(":")[0];
       if (cb.checked && stepsDone(id) >= stepCount(id) && !done[id]) {
         done[id] = true; store.set("ccdvf-labs", done); const l = labCb(id); if (l) l.checked = true; game.onLab(id);
+        refresh(); finishLab(id); return;
       }
       refresh();
     };
@@ -3710,9 +3773,10 @@ const game = {
     if (pct >= 80 && left >= 900) this.unlock("mockfast");
   },
   onLab(k) { if (this.s.labs[k]) return; this.s.labs[k] = true; this.award(k === "capstone" ? 100 : 40, k === "capstone" ? "Capstone complete" : "Lab complete"); },
-  onRead(k) { if (this.s.read[k]) return; this.s.read[k] = true; this.award(20, "Guide read"); this.readButtons(); },
+  onRead(k) { if (this.s.read[k]) return; this.s.read[k] = true; this.award(20, "Guide read"); const g = $("#g-" + k); if (g) foldNow(g, true); this.readButtons(); },
   readButtons() {
     document.querySelectorAll("[data-read]").forEach(b => { const r = !!this.s.read[b.dataset.read]; b.disabled = r; b.textContent = r ? "Read, +20 XP earned" : "Mark as read, +20 XP"; });
+    document.querySelectorAll("article.guide").forEach(g => setFold(g, !!this.s.read[g.id.slice(2)]));
   },
   hud() {
     const { r, next } = this.rank(), xp = this.s.xp;
@@ -3856,7 +3920,7 @@ function route() {
   if (v === "guides") {
     document.querySelectorAll("#guide-nav .chip").forEach(c => c.setAttribute("aria-current", c.dataset.go === sub ? "true" : "false"));
     const g = sub && DMAP[sub] && $("#g-" + sub);
-    if (g) { title = DMAP[sub].name + " guide"; requestAnimationFrame(() => g.scrollIntoView({ block: "start" })); scrolled = true; }
+    if (g) { unfoldEl(g); title = DMAP[sub].name + " guide"; requestAnimationFrame(() => g.scrollIntoView({ block: "start" })); scrolled = true; }
   }
   if (v === "practice") {
     if (sub && (sub === "all" || DMAP[sub])) {

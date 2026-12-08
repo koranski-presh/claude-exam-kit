@@ -272,6 +272,8 @@ a.chip { text-decoration: none; color: inherit; }
 .pbtn.wrong { background: var(--bad-soft); }
 .pbtn.shown { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pbtn.dim { opacity: 0.55; }
+.step-foot { display: flex; justify-content: flex-end; padding-top: 4px; }
+.step-foot .btn { background: var(--accent-soft); color: var(--accent); }
 .pbtn.shown.right { background: color-mix(in srgb, var(--good) 30%, var(--surface)); color: var(--good); }
 .pbtn.shown.wrong { background: color-mix(in srgb, var(--bad) 30%, var(--surface)); color: var(--bad); font-weight: 600; }
 .ptag { flex: none; font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; color: var(--surface); }
@@ -3446,6 +3448,7 @@ function setFold(el, isDone) {
   el.classList.toggle("folded", f);
   const b = el.querySelector(".fold-btn");
   b.hidden = !isDone; b.textContent = f ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!f));
+  const fb = el.querySelector(":scope > .step-foot .btn"); if (fb) fb.textContent = isDone ? "Mark as not done" : "Mark step done";
   return f && !was;
 }
 // fold right after it is marked done, and keep its header in view
@@ -3566,6 +3569,14 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
       }
       refresh();
     };
+  });
+  // a Mark step done button at the end of each step, tied to the Done box at its top
+  document.querySelectorAll("[data-wstep], [data-sstep]").forEach(w => {
+    const cb = w.querySelector(".wtop .stepdone input"); if (!cb) return;
+    const foot = document.createElement("div"); foot.className = "step-foot";
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost small"; b.textContent = "Mark step done";
+    b.onclick = () => { cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); };
+    foot.appendChild(b); w.appendChild(foot);
   });
   // every step number is a link to that step
   document.querySelectorAll("[data-wstep] .wnum, [data-sstep] .wnum").forEach(n => {

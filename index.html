@@ -270,6 +270,11 @@ a.chip { text-decoration: none; color: inherit; }
 .pbtn:hover:not(:disabled) { background: var(--accent-soft); }
 .pbtn.right { background: var(--good-soft, var(--accent-soft)); font-weight: 600; }
 .pbtn.wrong { background: var(--bad-soft); }
+.pbtn.shown { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pbtn.dim { opacity: 0.55; }
+.ptag { flex: none; font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; color: var(--surface); }
+.pbtn.right .ptag { background: var(--good); }
+.pbtn.wrong .ptag { background: var(--bad); }
 .pbtn:disabled { cursor: default; }
 .pskip { align-self: flex-start; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
 .diagram { background: var(--tint); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -3612,7 +3617,12 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
   });
   const reveal = (box, k) => {
     const ans = +box.dataset.ans;
-    box.querySelectorAll(".pbtn").forEach(b => { b.disabled = true; const i = +b.dataset.k; if (i === ans) b.classList.add("right"); else if (i === k) b.classList.add("wrong"); });
+    box.querySelectorAll(".pbtn").forEach(b => {
+      b.disabled = true; b.classList.add("shown"); const i = +b.dataset.k;
+      const tag = i === ans ? (i === k ? "Your pick, correct" : "Correct answer") : i === k ? "Your pick" : "";
+      if (i === ans) b.classList.add("right"); else if (i === k) b.classList.add("wrong"); else b.classList.add("dim");
+      if (tag && !b.querySelector(".ptag")) { const t = document.createElement("span"); t.className = "ptag"; t.textContent = tag; b.appendChild(t); }
+    });
     box.querySelector(".pwhy").hidden = false; box.querySelector(".pskip").hidden = true;
     const ex = document.querySelector(`[data-exp="${box.dataset.pred}"]`); if (ex) ex.hidden = false;
   };

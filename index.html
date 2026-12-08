@@ -210,7 +210,9 @@ ol.steps { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: colum
 .wstep p { margin: 0; }
 .wstep pre { background: var(--surface); }
 .wnum { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
-.wrun { font-size: 0.9rem; }
+.wrun { font-size: 0.9rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wrun code { overflow-wrap: anywhere; }
+.copy.inline { position: static; flex: none; }
 .expect { background: var(--surface); border-radius: 8px; padding: 10px 12px; font-size: 0.92rem; display: flex; flex-direction: column; gap: 6px; }
 .expect > b { color: var(--accent); font-size: 0.8rem; }
 .expect p { margin: 0; }
@@ -3624,6 +3626,15 @@ const LAB_META = [{"id": "stream", "title": "Streaming handler that knows when a
     box.querySelector(".pskip").onclick = () => { preds[id] = -1; store.set("ccdvf-lab-preds", preds); reveal(box, -1); };
   });
   refresh();
+  // every Run it command gets its own Copy button
+  document.querySelectorAll(".wrun code").forEach(c => {
+    const b = document.createElement("button"); b.className = "copy inline"; b.type = "button"; b.textContent = "Copy"; b.title = "Copy this command";
+    b.onclick = () => {
+      navigator.clipboard.writeText(c.innerText.trim()).then(() => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); })
+        .catch(() => { const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; });
+    };
+    c.after(b);
+  });
   document.querySelectorAll(".codewrap").forEach(w => {
     const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "Copy";
     b.onclick = () => {

@@ -25,7 +25,6 @@
   --good-soft: #dcefe2;
   --bad: #b23b2e;
   --bad-soft: #f7dedb;
-  --pick: #3557b7;
   --code-bg: #eef2f5;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
@@ -35,14 +34,14 @@
   :root:not([data-theme="light"]) {
     --bg: #0f1519; --surface: #162026; --tint: #1c2830; --fg: #e4ebef; --muted: #98a7b2;
     --line: #26343d; --accent: #4cc2b6; --accent-soft: #173733; --ochre: #e0a54a; --ochre-soft: #352812;
-    --good: #5cc884; --good-soft: #17301f; --bad: #f08a7c; --bad-soft: #3a1c18; --code-bg: #111a1f; --pick: #8eaef5;
+    --good: #5cc884; --good-soft: #17301f; --bad: #f08a7c; --bad-soft: #3a1c18; --code-bg: #111a1f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0f1519; --surface: #162026; --tint: #1c2830; --fg: #e4ebef; --muted: #98a7b2;
   --line: #26343d; --accent: #4cc2b6; --accent-soft: #173733; --ochre: #e0a54a; --ochre-soft: #352812;
-  --good: #5cc884; --good-soft: #17301f; --bad: #f08a7c; --bad-soft: #3a1c18; --code-bg: #111a1f; --pick: #8eaef5;
+  --good: #5cc884; --good-soft: #17301f; --bad: #f08a7c; --bad-soft: #3a1c18; --code-bg: #111a1f;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -273,11 +272,11 @@ a.chip { text-decoration: none; color: inherit; }
 .pbtn.wrong { background: var(--bad-soft); }
 .pbtn.shown { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pbtn.dim { opacity: 0.55; }
-.pbtn.shown.right { background: color-mix(in srgb, var(--good) 24%, var(--surface)); color: var(--good); }
-.pbtn.shown.wrong { background: color-mix(in srgb, var(--pick) 20%, var(--surface)); color: var(--pick); font-weight: 600; }
+.pbtn.shown.right { background: color-mix(in srgb, var(--good) 30%, var(--surface)); color: var(--good); }
+.pbtn.shown.wrong { background: color-mix(in srgb, var(--bad) 30%, var(--surface)); color: var(--bad); font-weight: 600; }
 .ptag { flex: none; font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; color: var(--surface); }
 .pbtn.right .ptag { background: var(--good); }
-.pbtn.wrong .ptag { background: var(--pick); }
+.pbtn.wrong .ptag { background: var(--bad); }
 .pbtn:disabled { cursor: default; }
 .pskip { align-self: flex-start; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
 .diagram { background: var(--tint); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }

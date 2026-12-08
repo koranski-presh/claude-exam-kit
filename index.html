@@ -274,11 +274,12 @@ a.chip { text-decoration: none; color: inherit; }
 .pbtn.dim { opacity: 0.55; }
 .step-foot { display: flex; justify-content: flex-end; padding-top: 4px; }
 .step-foot .btn { background: var(--accent-soft); color: var(--accent); }
-.pbtn.shown.right { background: var(--good); color: var(--surface); }
-.pbtn.shown.wrong { background: var(--bad); color: var(--surface); font-weight: 600; }
+/* light red against dark green: they differ in lightness, not only hue, so they never look alike */
+.pbtn.shown.right { background: #0d4f22; color: #ffffff; }
+.pbtn.shown.wrong { background: #ff9c94; color: #3d0b07; font-weight: 600; }
 .ptag { flex: none; font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; color: var(--surface); }
-.pbtn.right .ptag { background: var(--surface); color: var(--good); }
-.pbtn.wrong .ptag { background: var(--surface); color: var(--bad); }
+.pbtn.right .ptag { background: #ffffff; color: #0d4f22; }
+.pbtn.wrong .ptag { background: #3d0b07; color: #ff9c94; }
 .pbtn:disabled { cursor: default; }
 .pskip { align-self: flex-start; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
 .diagram { background: var(--tint); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }

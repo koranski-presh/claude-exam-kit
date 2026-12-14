@@ -183,8 +183,10 @@ article.guide header { display: flex; align-items: baseline; justify-content: sp
 .qnav button { border: 0; font: inherit; font-size: 0.75rem; width: 2rem; height: 2rem; border-radius: 6px; background: var(--tint); color: var(--fg); cursor: pointer; font-variant-numeric: tabular-nums; }
 .qnav button.answered { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .qnav button.current { outline: 2px solid var(--accent); }
-.qnav button.right { background: var(--good-soft); color: var(--good); }
-.qnav button.wrong { background: var(--bad-soft); color: var(--bad); }
+/* wrong in solid dark red, right in light green: the same scheme as the review options and the lab Predict first rows */
+.qnav button.right { background: #8fe0a6; color: #0b3a1a; font-weight: 600; }
+.qnav button.wrong { background: #8f1d14; color: #ffffff; font-weight: 700; }
+.qnav button.wrong.flagged::after { box-shadow: 0 0 0 1.5px #ffffff; }
 
 /* Labs */
 details.lab { background: var(--surface); border-radius: 12px; padding: 0; }
@@ -441,14 +443,14 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
 .m-rev > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
 .m-rev > summary::-webkit-details-marker { display: none; }
 .m-rev-n { flex-shrink: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 6px; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.m-rev.ok .m-rev-n { background: var(--good-soft); color: var(--good); }
-.m-rev.no .m-rev-n { background: var(--bad-soft); color: var(--bad); }
+.m-rev.ok .m-rev-n { background: #8fe0a6; color: #0b3a1a; }
+.m-rev.no .m-rev-n { background: #8f1d14; color: #ffffff; }
 .m-rev-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .m-rev-q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.93rem; }
 .m-rev[open] .m-rev-q { display: none; }
 .m-rev-st { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
 .m-rev-st.ok { background: var(--good-soft); color: var(--good); }
-.m-rev-st.no { background: var(--bad-soft); color: var(--bad); }
+.m-rev-st.no { background: #8f1d14; color: #ffffff; }
 .m-rev-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
 .m-ropt { cursor: default; align-items: center; }
 .m-ropt-t { flex: 1; min-width: 0; }

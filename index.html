@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Claude Developer Exam Kit</title>
-<meta name="claude:search" content="A study kit for a Claude developer certification exam, with study guides per exam domain, a practice quiz bank, a timed mock exam with flagging, a pre-submit check and item review, and step-by-step coding labs. Clean teal and grey layout with tabs, progress bars and a game layer of XP, ranks and badges. Works like an exam prep app or practice test site.">
+<meta name="claude:search" content="A study kit for a Claude developer certification exam, with study guides per exam domain, a practice quiz bank, a timed mock exam with flagging, a pre-submit check, optional answer-by-answer feedback and item review, and step-by-step coding labs. Clean teal and grey layout with tabs, progress bars and a game layer of XP, ranks and badges. Works like an exam prep app or practice test site.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -396,7 +396,7 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
 .m-flag[aria-pressed="true"] { background: var(--ochre-soft); color: var(--ochre); }
 .m-flag[aria-pressed="true"]::before { opacity: 1; }
 .m-q .opt { transition: background 0.12s; }
-.m-q .opt:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--tint) 70%, var(--accent-soft)); }
+.m-q .opt:hover:not([aria-pressed="true"]):not(:disabled) { background: color-mix(in srgb, var(--tint) 70%, var(--accent-soft)); }
 .m-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
 .m-paused { align-items: flex-start; padding-block: 40px; }
 .m-resume { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--accent-soft); }
@@ -463,6 +463,16 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
 .m-check-group { display: flex; flex-direction: column; gap: 8px; }
 .m-check-label { font-weight: 600; font-size: 0.9rem; }
 #m-check-h:focus { outline: none; }
+.m-toggle { display: flex; gap: 12px; align-items: flex-start; background: var(--tint); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.m-toggle input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+.m-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+.m-sofar { color: var(--good); font-weight: 600; }
+.m-hdate small { display: block; font-size: 0.7rem; line-height: 1.2; }
+.m-q .opt.m-ropt:disabled { opacity: 1; }
+.m-instant-v { font-weight: 700; font-family: var(--font-display); padding: 8px 12px; border-radius: 8px; outline: none; }
+.m-instant-v.ok { background: var(--good-soft); color: var(--good); }
+.m-instant-v.no { background: var(--bad-soft); color: var(--bad); }
+.m-foot .m-checkans { margin-left: auto; margin-right: auto; }
 @media (max-width: 560px) {
   .m-bar { gap: 10px; padding: 8px 10px; flex-wrap: wrap; }
   .m-bar .timer { font-size: 0.95rem; padding: 5px 9px; }
@@ -638,7 +648,7 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
   <div class="stack" id="mock-hero">
     <div class="eyebrow">Mock exam</div>
     <h1>Timed run at real exam pace</h1>
-    <p class="muted" style="max-width:62ch">30 items drawn in proportion to the version 1.1 weights, 51 minutes on the clock, no feedback until you submit. Aim for 80% or better before you book.</p>
+    <p class="muted" style="max-width:62ch">30 items drawn in proportion to the version 1.1 weights, 51 minutes on the clock, and feedback at the end unless you choose to see it as you go. Aim for 80% or better before you book.</p>
   </div>
   <div id="mock-area" class="stack"></div>
 </section>
@@ -3463,7 +3473,7 @@ practice.reset();
 const mock = {
   N: 30, SECS: 51 * 60, RUN: "ccdvf-mock-run",
   items: [], resp: {}, flags: {}, i: 0, t: null, left: 0, last: 0, done: false,
-  state: "intro", paused: false, mapOpen: null, filter: null, warned: {}, used: 0, startedAt: 0,
+  state: "intro", paused: false, instant: false, checked: {}, mapOpen: null, filter: null, warned: {}, used: 0, startedAt: 0,
 
   // ---- helpers ----
   fmt(s = this.left) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; },
@@ -3476,7 +3486,7 @@ const mock = {
   live(msg) { const el = $("#m-live"); if (el) { el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 50); } },
   save() {
     if (this.state === "intro" || this.done) return;
-    store.set(this.RUN, { ids: this.items.map(q => q.id), resp: this.resp, flags: this.flags, i: this.i, left: Math.ceil(this.left), startedAt: this.startedAt });
+    store.set(this.RUN, { ids: this.items.map(q => q.id), resp: this.resp, flags: this.flags, instant: this.instant, checked: this.checked, i: this.i, left: Math.ceil(this.left), startedAt: this.startedAt });
   },
   clearRun() { try { localStorage.removeItem(this.RUN); } catch (e) {} },
   savedRun() {
@@ -3499,7 +3509,7 @@ const mock = {
     $("#mock-area").innerHTML = `
       ${run ? `<div class="qcard m-resume">
         <div class="m-resume-text"><h3>You have a run in progress</h3>
-        <p class="muted">${run.ids.filter(id => run.resp[id] && run.resp[id].length).length} of ${run.ids.length} answered, ${this.fmt(run.left)} left on the clock. The clock stopped while the kit was closed.</p></div>
+        <p class="muted">${run.ids.filter(id => run.resp[id] && run.resp[id].length).length} of ${run.ids.length} answered${run.instant ? ", with answer feedback on" : ""}, ${this.fmt(run.left)} left on the clock. The clock stopped while the kit was closed.</p></div>
         <div class="toolbar"><button class="btn" id="m-resume">Resume run</button><button class="btn ghost" id="m-discard">Discard it</button></div>
       </div>` : ""}
       <div class="qcard">
@@ -3510,21 +3520,24 @@ const mock = {
           <div class="fact"><b>80%</b><span>target score before you book</span></div>
         </div>
         <ul class="clean">
-          <li>No feedback until you submit. Move between items, change answers, and flag any item you want to come back to.</li>
+          <li>No feedback until you submit, unless you turn on answer feedback below. Move between items, change answers, and flag any item you want to come back to.</li>
           <li>Before you submit you get a check of anything unanswered or flagged. The run submits itself when time is up.</li>
           <li>Need a break? Pause hides the item and stops the clock. Your run is saved, so a reload does not lose it.</li>
         </ul>
-        <p class="muted fine m-keys">Keyboard: <kbd>A</kbd> to <kbd>D</kbd> or <kbd>1</kbd> to <kbd>4</kbd> pick an answer, <kbd>N</kbd> and <kbd>P</kbd> (or the right and left keys) move, <kbd>F</kbd> flags.</p>
+        <p class="muted fine m-keys">Keyboard: <kbd>A</kbd> to <kbd>D</kbd> or <kbd>1</kbd> to <kbd>4</kbd> pick an answer, <kbd>N</kbd> and <kbd>P</kbd> (or the right and left keys) move, <kbd>F</kbd> flags, <kbd>Enter</kbd> checks an answer when feedback is on.</p>
+        <label class="m-toggle"><input type="checkbox" id="m-instant" ${store.get("ccdvf-mock-instant", false) ? "checked" : ""}>
+          <span><b>Show if each answer is right as I go</b><span class="muted fine">Pick an answer, then Check answer to see if it is right and why. Checked answers lock. Leave this off for real exam conditions.</span></span></label>
         <div class="toolbar"><button class="btn" id="m-start">${run ? "Start a new run instead" : "Start mock exam"}</button></div>
       </div>
       ${h.length ? `<div class="qcard">
         <div class="m-hist-head"><h3>Recent runs</h3><span class="m-ready ${rd.ok ? "ok" : ""}">${rd.ok ? "Ready to book" : "Not ready yet"}</span></div>
         <p class="muted fine">${rd.text}</p>
         <div class="m-hist">${recent.map(r => `<div class="m-hrow">
-          <span class="m-hdate">${new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+          <span class="m-hdate">${new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${r.instant ? `<small>feedback on</small>` : ""}</span>
           <div class="m-hbar"><i class="${r.pct >= 80 ? "ok" : ""}" style="width:${r.pct}%"></i><b class="m-hmark" aria-hidden="true"></b></div>
           <span class="m-hpct">${r.pct}%</span></div>`).join("")}</div>
       </div>` : ""}`;
+    $("#m-instant").onchange = e => store.set("ccdvf-mock-instant", e.target.checked);
     $("#m-start").onclick = () => this.start();
     if (run) {
       $("#m-resume").onclick = () => this.resume(run);
@@ -3545,10 +3558,10 @@ const mock = {
     return shuffle(out);
   },
   start() {
-    this.begin({ items: this.draw(), resp: {}, flags: {}, i: 0, left: this.SECS, startedAt: Date.now() });
+    this.begin({ items: this.draw(), resp: {}, flags: {}, instant: !!store.get("ccdvf-mock-instant", false), checked: {}, i: 0, left: this.SECS, startedAt: Date.now() });
   },
   resume(r) {
-    this.begin({ items: r.ids.map(id => QMAP[id]), resp: r.resp || {}, flags: r.flags || {}, i: Math.min(r.i || 0, r.ids.length - 1), left: r.left, startedAt: r.startedAt || Date.now() });
+    this.begin({ items: r.ids.map(id => QMAP[id]), resp: r.resp || {}, flags: r.flags || {}, instant: !!r.instant, checked: r.checked || {}, i: Math.min(r.i || 0, r.ids.length - 1), left: r.left, startedAt: r.startedAt || Date.now() });
   },
   begin(s) {
     Object.assign(this, s, { done: false, state: "run", paused: false, filter: null, warned: {} });
@@ -3581,7 +3594,7 @@ const mock = {
     return `<div class="m-bar" role="region" aria-label="Exam status">
       <span class="${"timer" + this.timerClass()}" id="m-timer" role="timer" aria-label="Time left">${this.fmt()}</span>
       <div class="m-bar-mid">
-        <div class="m-bar-text"><span><b>${a}</b> of ${n} answered</span>${f ? `<span class="m-flagcount">${f} flagged</span>` : ""}</div>
+        <div class="m-bar-text"><span><b>${a}</b> of ${n} answered</span>${this.instant ? `<span class="m-sofar">${this.items.filter(q => this.checked[q.id] && this.isRight(q)).length} of ${this.items.filter(q => this.checked[q.id]).length} checked right</span>` : ""}${f ? `<span class="m-flagcount">${f} flagged</span>` : ""}</div>
         <div class="progress" aria-hidden="true"><i style="width:${a / n * 100}%"></i></div>
       </div>
       <div class="m-bar-btns">
@@ -3594,6 +3607,7 @@ const mock = {
     return `<div class="qnav" role="list">${this.items.map((x, k) => {
       let c = k === this.i && !review ? "current " : "", st;
       if (review) { const ok = this.isRight(x); c += ok ? "right" : "wrong"; st = ok ? "correct" : this.answered(x) ? "missed" : "not answered"; }
+      else if (this.checked[x.id]) { const ok = this.isRight(x); c += ok ? "right " : "wrong "; st = ok ? "checked, correct" : "checked, missed"; }
       else { if (this.answered(x)) c += "answered "; st = this.answered(x) ? "answered" : "not answered"; }
       if (this.flags[x.id]) { c += " flagged"; st += ", flagged"; }
       return `<span role="listitem"><button class="${c}" data-m="${k}" aria-label="Item ${k + 1}, ${st}"${k === this.i && !review ? ` aria-current="true"` : ""}>${k + 1}</button></span>`;
@@ -3604,7 +3618,7 @@ const mock = {
     if (this.state === "results") return this.renderResults();
     const keep = this.focusKey();
     const q = this.items[this.i], pick = q.pick || 1, sel = this.resp[q.id] || [], n = this.items.length;
-    const flagged = !!this.flags[q.id], last = this.i === n - 1;
+    const flagged = !!this.flags[q.id], last = this.i === n - 1, done = this.instant && !!this.checked[q.id];
     $("#mock-area").innerHTML = `
       ${this.bar()}
       ${this.paused ? `<div class="qcard m-paused" id="m-card" tabindex="-1">
@@ -3623,10 +3637,16 @@ const mock = {
         </div>
         <div class="qtext">${q.q}</div>
         ${pick > 1 ? `<div class="select-hint">Select two. ${sel.length} of 2 chosen.</div>` : ""}
-        <div class="opts" role="group" aria-labelledby="m-qlabel">${q.o.map((t, k) =>
-          `<button class="opt" data-k="${k}" aria-pressed="${sel.includes(k)}"><span class="k">${LET[k]}</span><span>${t}</span></button>`).join("")}</div>
+        <div class="opts" role="group" aria-labelledby="m-qlabel">${q.o.map((t, k) => {
+          if (!done) return `<button class="opt" data-k="${k}" aria-pressed="${sel.includes(k)}"><span class="k">${LET[k]}</span><span>${t}</span></button>`;
+          const isAns = q.ans.includes(k), isSel = sel.includes(k), tag = this.tagFor(isAns, isSel);
+          return `<button class="opt m-ropt ${isAns ? "right" : isSel ? "wrong" : ""}" data-k="${k}" aria-pressed="${isSel}" disabled><span class="k">${LET[k]}</span><span class="m-ropt-t">${t}</span>${tag ? `<span class="m-tag">${tag}</span>` : ""}</button>`;
+        }).join("")}</div>
+        ${done ? `<div class="m-instant-v ${this.isRight(q) ? "ok" : "no"}" id="m-verdict" tabindex="-1">${this.isRight(q) ? "Correct." : "Not quite. The correct answer is " + q.ans.map(j => LET[j]).join(" and ") + "."}</div>
+        <div class="explain">${q.e.map((t, j) => `<div><b>${LET[j]}.</b> ${t}</div>`).join("")}</div>` : ""}
         <div class="m-foot">
           <button class="btn ghost" id="m-prev" ${this.i === 0 ? "disabled" : ""}>Previous</button>
+          ${this.instant && !done ? `<button class="btn m-checkans" id="m-checkans" ${sel.length === pick ? "" : "disabled"}>Check answer</button>` : ""}
           ${last ? `<button class="btn" id="m-next">Review and submit</button>` : `<button class="btn ghost" id="m-next">Next</button>`}
         </div>
       </div>`}
@@ -3639,6 +3659,7 @@ const mock = {
     $("#m-prev").onclick = () => this.move(-1);
     $("#m-next").onclick = () => last ? this.check() : this.move(1);
     $("#m-flag").onclick = () => this.flag();
+    $("#m-checkans") && ($("#m-checkans").onclick = () => this.checkAnswer());
     document.querySelectorAll("#mock-area .opt").forEach(b => b.onclick = () => this.choose(+b.dataset.k));
     this.restoreFocus(keep);
   },
@@ -3654,8 +3675,17 @@ const mock = {
     if (!el || el.disabled) el = $("#m-card");
     if (el) el.focus({ preventScroll: true });
   },
+  tagFor(isAns, isSel) { return isAns && isSel ? "Your answer, correct" : isAns ? "Correct answer" : isSel ? "Your answer" : ""; },
+  checkAnswer() {
+    const q = this.items[this.i];
+    if (!this.instant || this.checked[q.id] || (this.resp[q.id] || []).length !== (q.pick || 1)) return;
+    this.checked[q.id] = 1; this.save(); this.render();
+    const v = $("#m-verdict"); if (v) v.focus({ preventScroll: true });
+    this.live(this.isRight(q) ? "Correct." : "Not quite.");
+  },
   choose(k) {
     const q = this.items[this.i], pick = q.pick || 1; let s = this.resp[q.id] || [];
+    if (this.instant && this.checked[q.id]) return;
     if (pick === 1) s = s.length === 1 && s[0] === k ? s : [k];
     else s = s.includes(k) ? s.filter(x => x !== k) : (s.length < pick ? s.concat(k) : s);
     this.resp[q.id] = s; this.save(); this.render();
@@ -3685,7 +3715,8 @@ const mock = {
     if (k.length === 1 && idx >= 0 && idx < q.o.length) { e.preventDefault(); this.choose(idx); return; }
     if (k === "n" || e.key === "ArrowRight") { e.preventDefault(); if (this.i < this.items.length - 1) this.move(1); return; }
     if (k === "p" || e.key === "ArrowLeft") { e.preventDefault(); this.move(-1); return; }
-    if (k === "f") { e.preventDefault(); this.flag(); }
+    if (k === "f") { e.preventDefault(); this.flag(); return; }
+    if (e.key === "Enter" && this.instant && !this.checked[q.id] && (this.resp[q.id] || []).length === (q.pick || 1) && (!t || !t.closest || !t.closest("button") || t.closest(".opt") || t.id === "m-checkans")) { e.preventDefault(); this.checkAnswer(); }
   },
 
   // ---- check before submit ----
@@ -3727,7 +3758,7 @@ const mock = {
     this.items.forEach(q => { const d = doms[q.d] || (doms[q.d] = [0, 0]); d[1]++; if (this.isRight(q)) d[0]++; });
     const h = store.get("ccdvf-mock-history", []);
     this.prev = h.length ? h[h.length - 1].pct : null;
-    h.push({ pct, at: Date.now(), right, total: this.items.length, used: Math.round(this.used), doms });
+    h.push({ pct, at: Date.now(), right, total: this.items.length, used: Math.round(this.used), doms, ...(this.instant ? { instant: true } : {}) });
     store.set("ccdvf-mock-history", h);
     game.onMock(pct, this.left);
     this.filter = right < this.items.length ? "missed" : "all";
@@ -3749,7 +3780,7 @@ const mock = {
       this.filter === "missed" ? !this.isRight(q) : this.filter === "flagged" ? !!this.flags[q.id] : true);
     $("#mock-area").innerHTML = `
       <div class="qcard m-result">
-        <div class="eyebrow">Mock exam result${this.timeUp ? ", submitted when time ran out" : ""}</div>
+        <div class="eyebrow">Mock exam result${this.instant ? ", with answer feedback" : ""}${this.timeUp ? ", submitted when time ran out" : ""}</div>
         <div class="m-score-row">
           <div class="big-score ${pass ? "ok" : "no"}" id="m-score" tabindex="-1">${pct}%</div>
           <div class="m-score-side">
@@ -3801,7 +3832,7 @@ const mock = {
         <div class="opts">${q.o.map((t, j) => {
           const isAns = q.ans.includes(j), isSel = sel.includes(j);
           const c = isAns ? "right" : isSel ? "wrong" : "";
-          const tag = isAns && isSel ? "Your answer, correct" : isAns ? "Correct answer" : isSel ? "Your answer" : "";
+          const tag = this.tagFor(isAns, isSel);
           return `<div class="opt m-ropt ${c}"><span class="k">${LET[j]}</span><span class="m-ropt-t">${t}</span>${tag ? `<span class="m-tag">${tag}</span>` : ""}</div>`;
         }).join("")}</div>
         <div class="explain">${q.e.map((t, j) => `<div><b>${LET[j]}.</b> ${t}</div>`).join("")}</div>

@@ -465,6 +465,11 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
 .m-check-group { display: flex; flex-direction: column; gap: 8px; }
 .m-check-label { font-weight: 600; font-size: 0.9rem; }
 #m-check-h:focus { outline: none; }
+.m-len { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m-len-opt { border: 0; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--tint); color: var(--fg); min-height: 44px; }
+.m-len-opt span { font-size: 0.85rem; color: var(--muted); }
+.m-len-opt[aria-checked="true"] { background: var(--accent); color: var(--surface); }
+.m-len-opt[aria-checked="true"] span { color: var(--surface); opacity: 0.85; }
 .m-toggle { display: flex; gap: 12px; align-items: flex-start; background: var(--tint); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
 .m-toggle input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
 .m-toggle > span { display: flex; flex-direction: column; gap: 2px; }
@@ -573,7 +578,7 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
       <li><b>Arena</b> turns studying into a game: XP, ranks, combos, a daily streak, a daily challenge, a 90 second blitz and badges to unlock.</li>
       <li><b>Study guides</b> restate each domain's task statements, then give the concepts, the traps the exam likes, and a short self-check.</li>
       <li><b>Practice quiz</b> gives instant feedback and an explanation for every option. Filter by domain. Your answers stay in this browser.</li>
-      <li><b>Mock exam</b> draws 30 items weighted like the real blueprint, with a 51 minute timer, the same pace as the real exam.</li>
+      <li><b>Mock exam</b> draws items weighted like the real blueprint: a standard run of 30 items in 51 minutes, the same pace as the real exam, or a full length run of 70 items in 120 minutes.</li>
       <li><b>Coding labs</b> are hands-on builds in Python using <code>claude-opus-5-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, with hints and reference solutions.</li>
     </ul>
     <p class="muted" style="font-size:0.88rem">The quiz items are written for this kit in the style of the official samples. They are not real exam items. Model-specific details such as default effort levels change between releases, so the quiz tests principles, and the labs carry the version-specific details.</p>
@@ -655,7 +660,7 @@ kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint);
   <div class="stack" id="mock-hero">
     <div class="eyebrow">Mock exam</div>
     <h1>Timed run at real exam pace</h1>
-    <p class="muted" style="max-width:62ch">30 items drawn in proportion to the version 1.1 weights, 51 minutes on the clock, and feedback at the end unless you choose to see it as you go. Aim for 80% or better before you book.</p>
+    <p class="muted" style="max-width:62ch">30 items in 51 minutes, or the full 70 in 120, drawn in proportion to the version 1.1 weights, and feedback at the end unless you choose to see it as you go. Aim for 80% or better before you book.</p>
   </div>
   <div id="mock-area" class="stack"></div>
 </section>
@@ -3620,6 +3625,9 @@ practice.reset();
 // The clock only counts while the kit is open, like a pause.
 const mock = {
   N: 30, SECS: 51 * 60, RUN: "ccdvf-mock-run",
+  // standard keeps the real exam's pace over fewer items; full is the real exam's length and time
+  LENGTHS: { std: { n: 30, mins: 51, name: "Standard", note: "the pace of 70 items in 120 minutes" }, full: { n: 70, mins: 120, name: "Full length", note: "the same length and time as the real exam" } },
+  lenKey() { const k = store.get("ccdvf-mock-len", "std"); return this.LENGTHS[k] ? k : "std"; },
   items: [], resp: {}, flags: {}, i: 0, t: null, left: 0, last: 0, done: false,
   state: "intro", paused: false, instant: false, checked: {}, mapOpen: null, filter: null, warned: {}, used: 0, startedAt: 0,
 
@@ -3634,7 +3642,7 @@ const mock = {
   live(msg) { const el = $("#m-live"); if (el) { el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 50); } },
   save() {
     if (this.state === "intro" || this.done) return;
-    store.set(this.RUN, { ids: this.items.map(q => q.id), resp: this.resp, flags: this.flags, instant: this.instant, checked: this.checked, i: this.i, left: Math.ceil(this.left), startedAt: this.startedAt });
+    store.set(this.RUN, { ids: this.items.map(q => q.id), resp: this.resp, flags: this.flags, instant: this.instant, checked: this.checked, secs: this.SECS, i: this.i, left: Math.ceil(this.left), startedAt: this.startedAt });
   },
   clearRun() { try { localStorage.removeItem(this.RUN); } catch (e) {} },
   savedRun() {
@@ -3653,18 +3661,20 @@ const mock = {
   intro() {
     this.stop(); this.state = "intro"; this.done = false; this.hero(true);
     const h = store.get("ccdvf-mock-history", []), run = this.savedRun(), rd = this.readiness(h);
-    const recent = h.slice(-5).reverse();
+    const recent = h.slice(-5).reverse(), lk = this.lenKey(), len = this.LENGTHS[lk];
     $("#mock-area").innerHTML = `
       ${run ? `<div class="qcard m-resume">
         <div class="m-resume-text"><h3>You have a run in progress</h3>
-        <p class="muted">${run.ids.filter(id => run.resp[id] && run.resp[id].length).length} of ${run.ids.length} answered${run.instant ? ", with answer feedback on" : ""}, ${this.fmt(run.left)} left on the clock. The clock stopped while the kit was closed.</p></div>
+        <p class="muted">${run.ids.length > 30 ? "Full length run. " : ""}${run.ids.filter(id => run.resp[id] && run.resp[id].length).length} of ${run.ids.length} answered${run.instant ? ", with answer feedback on" : ""}, ${this.fmt(run.left)} left on the clock. The clock stopped while the kit was closed.</p></div>
         <div class="toolbar"><button class="btn" id="m-resume">Resume run</button><button class="btn ghost" id="m-discard">Discard it</button></div>
       </div>` : ""}
       <div class="qcard">
         <h3>Before you start</h3>
+        <div class="m-len" role="radiogroup" aria-label="Exam length">${Object.entries(this.LENGTHS).map(([k, L]) =>
+          `<button class="m-len-opt" role="radio" data-len="${k}" aria-checked="${k === lk}"><b>${L.name}</b><span>${L.n} items, ${L.mins} minutes</span></button>`).join("")}</div>
         <div class="facts m-facts">
-          <div class="fact"><b>${this.N}</b><span>items, weighted like the real exam</span></div>
-          <div class="fact"><b>51 min</b><span>the pace of 70 items in 120 minutes</span></div>
+          <div class="fact"><b>${len.n}</b><span>items, weighted like the real exam</span></div>
+          <div class="fact"><b>${len.mins} min</b><span>${len.note}</span></div>
           <div class="fact"><b>80%</b><span>target score before you book</span></div>
         </div>
         <ul class="clean">
@@ -3681,11 +3691,17 @@ const mock = {
         <div class="m-hist-head"><h3>Recent runs</h3><span class="m-ready ${rd.ok ? "ok" : ""}">${rd.ok ? "Ready to book" : "Not ready yet"}</span></div>
         <p class="muted fine">${rd.text}</p>
         <div class="m-hist">${recent.map(r => `<div class="m-hrow">
-          <span class="m-hdate">${new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${r.instant ? `<small>feedback on</small>` : ""}</span>
+          <span class="m-hdate">${new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}<small>${r.total || 30} items${r.instant ? ", feedback on" : ""}</small></span>
           <div class="m-hbar"><i class="${r.pct >= 80 ? "ok" : ""}" style="width:${r.pct}%"></i><b class="m-hmark" aria-hidden="true"></b></div>
           <span class="m-hpct">${r.pct}%</span></div>`).join("")}</div>
       </div>` : ""}`;
     $("#m-instant").onchange = e => store.set("ccdvf-mock-instant", e.target.checked);
+    const lens = [...document.querySelectorAll("[data-len]")];
+    lens.forEach((b, j) => {
+      b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
+      b.onclick = () => { store.set("ccdvf-mock-len", b.dataset.len); this.intro(); $(`[data-len="${b.dataset.len}"]`).focus(); };
+      b.onkeydown = e => { const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0; if (d) { e.preventDefault(); lens[(j + d + lens.length) % lens.length].click(); } };
+    });
     $("#m-start").onclick = () => this.start();
     if (run) {
       $("#m-resume").onclick = () => this.resume(run);
@@ -3696,19 +3712,21 @@ const mock = {
   // ---- run ----
   draw() {
     const out = [];
-    const byD = DOMAINS.map(d => ({ d, n: Math.round(d.w / 100 * this.N), pool: shuffle(Q.filter(q => q.d === d.key)) }));
+    // largest remainder: each domain gets the whole part of its share, the leftover items go to the biggest fractions
+    const byD = DOMAINS.map(d => { const x = d.w / 100 * this.N; return { d, n: Math.floor(x), f: x % 1, pool: shuffle(Q.filter(q => q.d === d.key)) }; });
     let total = byD.reduce((s, x) => s + x.n, 0);
-    while (total > this.N) { byD.sort((a, b) => b.n - a.n)[0].n--; total--; }
-    while (total < this.N) { byD.sort((a, b) => b.d.w - a.d.w)[0].n++; total++; }
+    byD.slice().sort((a, b) => b.f - a.f || b.d.w - a.d.w).forEach(x => { if (total < this.N) { x.n++; total++; } });
     byD.forEach(x => out.push(...x.pool.slice(0, Math.min(x.n, x.pool.length))));
     const rest = shuffle(Q.filter(q => !out.includes(q)));
     while (out.length < this.N && rest.length) out.push(rest.pop());
     return shuffle(out);
   },
   start() {
+    const L = this.LENGTHS[this.lenKey()]; this.N = L.n; this.SECS = L.mins * 60;
     this.begin({ items: this.draw(), resp: {}, flags: {}, instant: !!store.get("ccdvf-mock-instant", false), checked: {}, i: 0, left: this.SECS, startedAt: Date.now() });
   },
   resume(r) {
+    this.N = r.ids.length; this.SECS = r.secs || (r.ids.length > 30 ? 120 : 51) * 60;
     this.begin({ items: r.ids.map(id => QMAP[id]), resp: r.resp || {}, flags: r.flags || {}, instant: !!r.instant, checked: r.checked || {}, i: Math.min(r.i || 0, r.ids.length - 1), left: r.left, startedAt: r.startedAt || Date.now() });
   },
   begin(s) {
@@ -3928,7 +3946,7 @@ const mock = {
       this.filter === "missed" ? !this.isRight(q) : this.filter === "flagged" ? !!this.flags[q.id] : true);
     $("#mock-area").innerHTML = `
       <div class="qcard m-result">
-        <div class="eyebrow">Mock exam result${this.instant ? ", with answer feedback" : ""}${this.timeUp ? ", submitted when time ran out" : ""}</div>
+        <div class="eyebrow">${this.items.length > 30 ? "Full length mock" : "Mock exam"} result${this.instant ? ", with answer feedback" : ""}${this.timeUp ? ", submitted when time ran out" : ""}</div>
         <div class="m-score-row">
           <div class="big-score ${pass ? "ok" : "no"}" id="m-score" tabindex="-1">${pct}%</div>
           <div class="m-score-side">

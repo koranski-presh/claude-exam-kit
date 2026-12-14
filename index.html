@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Claude Developer Exam Kit</title>
+<meta name="claude:search" content="A study kit for a Claude developer certification exam, with study guides per exam domain, a practice quiz bank, a timed mock exam with flagging, a pre-submit check and item review, and step-by-step coding labs. Clean teal and grey layout with tabs, progress bars and a game layer of XP, ranks and badges. Works like an exam prep app or practice test site.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -358,6 +359,127 @@ footer { padding-block: 24px 40px; font-size: 0.85rem; color: var(--muted); }
 .guide-foot { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 560px) { .hud-bar { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hud-combo, .toast { animation: none; } }
+/* Mock exam: sticky status bar, question map, flags, check screen, results and item review */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+kbd { font-family: var(--font-mono); font-size: 0.78em; background: var(--tint); border-radius: 4px; padding: 0.05em 0.4em; box-shadow: inset 0 -1px 0 var(--line); }
+.m-bar { position: sticky; top: calc(var(--hdrh, 64px) - 4px); z-index: 4; display: flex; align-items: center; gap: 14px; background: var(--surface); border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 18px -12px rgba(16, 33, 43, 0.35); }
+.m-bar .timer { font-size: 1.05rem; padding: 6px 12px; transition: background 0.3s, color 0.3s; }
+.timer.warn { background: var(--ochre); color: var(--surface); }
+.timer.crit { background: var(--bad); color: var(--surface); }
+.m-bar-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.m-bar-text { display: flex; gap: 12px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
+.m-bar-text b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.m-flagcount { color: var(--ochre); font-weight: 600; }
+.m-bar .progress { height: 5px; }
+.m-bar-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.m-map { background: var(--surface); border-radius: 12px; padding: 4px 14px; }
+.m-map > summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; font-weight: 600; font-size: 0.9rem; list-style: none; }
+.m-map > summary::-webkit-details-marker { display: none; }
+.m-map > summary > span:first-child::after { content: "Show"; margin-left: 8px; font-weight: 500; font-size: 0.8rem; color: var(--accent); }
+.m-map[open] > summary > span:first-child::after { content: "Hide"; }
+.m-map .qnav { padding: 2px 0 12px; }
+.m-legend { display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+.m-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 6px; }
+.m-legend .lg-ans { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.m-legend .lg-flag { background: var(--ochre); border-radius: 50%; width: 8px; height: 8px; }
+.qnav span[role="listitem"] { display: contents; }
+.qnav button { position: relative; width: 2.25rem; height: 2.25rem; }
+.qnav button.flagged::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ochre); }
+.qnav button.current { outline-offset: 1px; }
+.qnav button:hover { filter: brightness(0.96); }
+.m-q { scroll-margin-top: calc(var(--hdrh, 64px) + 72px); outline: none; }
+.m-paused { outline: none; }
+#mock-hero[hidden] { display: none; }
+.m-qmeta { align-items: center; }
+.m-flag { border: 0; font: inherit; font-size: 0.82rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--tint); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.m-flag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+.m-flag[aria-pressed="true"] { background: var(--ochre-soft); color: var(--ochre); }
+.m-flag[aria-pressed="true"]::before { opacity: 1; }
+.m-q .opt { transition: background 0.12s; }
+.m-q .opt:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--tint) 70%, var(--accent-soft)); }
+.m-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.m-paused { align-items: flex-start; padding-block: 40px; }
+.m-resume { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--accent-soft); }
+.m-resume-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 260px; }
+.m-facts .fact { background: var(--tint); }
+.m-facts .fact b { font-size: 1.25rem; }
+.m-keys { line-height: 1.9; }
+.m-hist-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.m-ready { font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--tint); color: var(--muted); }
+.m-ready.ok { background: var(--good-soft); color: var(--good); }
+.m-hist { display: flex; flex-direction: column; gap: 8px; }
+.m-hrow { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 3rem; gap: 12px; align-items: center; font-size: 0.88rem; }
+.m-hdate { color: var(--muted); }
+.m-hpct { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.m-hbar, .m-target { position: relative; height: 8px; background: var(--tint); border-radius: 999px; }
+.m-hbar i, .m-target i { display: block; height: 100%; border-radius: 999px; background: var(--ochre); }
+.m-hbar i.ok, .m-target i.ok { background: var(--good); }
+.m-hbar b, .m-target b { position: absolute; left: 80%; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
+.m-target { height: 10px; }
+.m-result { gap: 14px; }
+.m-score-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.big-score.ok { color: var(--good); }
+.big-score.no { color: var(--bad); }
+.big-score:focus { outline: none; }
+.m-score-side { display: flex; flex-direction: column; gap: 2px; }
+.m-score-side .verdict { font-size: 1.1rem; }
+.m-doms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 22px; }
+.m-dom { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.m-dom-top { display: flex; justify-content: space-between; gap: 8px; }
+.m-dom-top b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-dom .progress i { background: var(--ochre); }
+.m-dom .progress i.ok { background: var(--good); }
+.m-dom .progress i.low { background: var(--bad); }
+.m-dom-links { display: flex; gap: 14px; font-size: 0.82rem; font-weight: 600; }
+.m-dom-links a { text-decoration: none; }
+.m-dom-links a:hover { text-decoration: underline; }
+#review { scroll-margin-top: calc(var(--hdrh, 64px) + 8px); }
+.m-rev-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip:disabled { opacity: 0.45; cursor: default; }
+.m-rev-list { display: flex; flex-direction: column; gap: 8px; }
+.m-rev { background: var(--surface); border-radius: 12px; scroll-margin-top: calc(var(--hdrh, 64px) + 8px); }
+.m-rev > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+.m-rev > summary::-webkit-details-marker { display: none; }
+.m-rev-n { flex-shrink: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 6px; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.m-rev.ok .m-rev-n { background: var(--good-soft); color: var(--good); }
+.m-rev.no .m-rev-n { background: var(--bad-soft); color: var(--bad); }
+.m-rev-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.m-rev-q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.93rem; }
+.m-rev[open] .m-rev-q { display: none; }
+.m-rev-st { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.m-rev-st.ok { background: var(--good-soft); color: var(--good); }
+.m-rev-st.no { background: var(--bad-soft); color: var(--bad); }
+.m-rev-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.m-ropt { cursor: default; align-items: center; }
+.m-ropt-t { flex: 1; min-width: 0; }
+/* same scheme as the lab Predict first rows: dark red against light green, so they differ in lightness, not only hue */
+.m-ropt.right { background: #8fe0a6; color: #0b3a1a; }
+.m-ropt.right .k { background: #0b3a1a; color: #8fe0a6; }
+.m-ropt.wrong { background: #8f1d14; color: #ffffff; }
+.m-ropt.wrong .k { background: #ffffff; color: #8f1d14; }
+.m-tag { flex-shrink: 0; font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.m-ropt.right .m-tag { background: #0b3a1a; color: #8fe0a6; }
+.m-ropt.wrong .m-tag { background: #ffffff; color: #8f1d14; }
+.m-check-group { display: flex; flex-direction: column; gap: 8px; }
+.m-check-label { font-weight: 600; font-size: 0.9rem; }
+#m-check-h:focus { outline: none; }
+@media (max-width: 560px) {
+  .m-bar { gap: 10px; padding: 8px 10px; flex-wrap: wrap; }
+  .m-bar .timer { font-size: 0.95rem; padding: 5px 9px; }
+  .m-bar-btns { width: 100%; }
+  .m-bar-btns .btn { flex: 1; }
+  .m-legend { display: none; }
+  .m-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .m-facts .fact { padding: 10px; }
+  .m-facts .fact b { font-size: 1.05rem; }
+  .m-facts .fact span { font-size: 0.75rem; line-height: 1.35; display: block; }
+  .qcard.m-q { padding: 16px; }
+  .m-foot .btn { flex: 1; }
+  .m-rev > summary { padding: 12px; gap: 10px; }
+  .m-rev-body { padding: 0 12px 12px; }
+  .m-ropt { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .m-bar .timer, .m-q .opt { transition: none; } }
 </style>
 <style>html,body{margin:0}</style>
 </head>
@@ -513,7 +635,7 @@ footer { padding-block: 24px 40px; font-size: 0.85rem; color: var(--muted); }
 
 <!-- MOCK -->
 <section class="view stack-lg" id="v-mock" hidden>
-  <div class="stack">
+  <div class="stack" id="mock-hero">
     <div class="eyebrow">Mock exam</div>
     <h1>Timed run at real exam pace</h1>
     <p class="muted" style="max-width:62ch">30 items drawn in proportion to the version 1.1 weights, 51 minutes on the clock, no feedback until you submit. Aim for 80% or better before you book.</p>
@@ -3334,17 +3456,83 @@ document.addEventListener("keydown", e => {
 practice.reset();
 
 // ---------- mock ----------
+// Flow: intro (rules, resume, recent runs), run (sticky exam bar, question map, flags, pause),
+// check (what is unanswered or flagged before submitting), results (score, domains, item review).
+// A run in progress is saved to ccdvf-mock-run, so a reload or a closed tab can resume it.
+// The clock only counts while the kit is open, like a pause.
 const mock = {
-  N: 30, SECS: 51 * 60, items: [], resp: {}, i: 0, t: null, left: 0, done: false,
-  intro() {
-    const best = store.get("ccdvf-mock-history", []);
-    $("#mock-area").innerHTML = `<div class="qcard">
-      <h3>Before you start</h3>
-      <ul class="clean"><li>${this.N} items weighted like the real exam, drawn from the bank at random.</li><li>51 minutes, the same pace as 70 items in 120 minutes.</li><li>You can move between items and change answers. The run submits itself when time is up.</li></ul>
-      ${best.length ? `<p class="muted">Previous runs: ${best.slice(-5).map(r => r.pct + "%").join(", ")}</p>` : ""}
-      <div class="toolbar"><button class="btn" id="m-start">Start mock exam</button></div></div>`;
-    $("#m-start").onclick = () => this.start();
+  N: 30, SECS: 51 * 60, RUN: "ccdvf-mock-run",
+  items: [], resp: {}, flags: {}, i: 0, t: null, left: 0, last: 0, done: false,
+  state: "intro", paused: false, mapOpen: null, filter: null, warned: {}, used: 0, startedAt: 0,
+
+  // ---- helpers ----
+  fmt(s = this.left) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; },
+  dur(s) { s = Math.round(s); const m = Math.floor(s / 60); return m ? `${m} min ${s % 60} s` : `${s} s`; },
+  isRight(q) { return same(this.resp[q.id] || [], q.ans); },
+  answered(q) { return !!(this.resp[q.id] && this.resp[q.id].length); },
+  nAnswered() { return this.items.filter(q => this.answered(q)).length; },
+  nFlagged() { return this.items.filter(q => this.flags[q.id]).length; },
+  hero(show) { const h = $("#mock-hero"); if (h) h.hidden = !show; },
+  live(msg) { const el = $("#m-live"); if (el) { el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 50); } },
+  save() {
+    if (this.state === "intro" || this.done) return;
+    store.set(this.RUN, { ids: this.items.map(q => q.id), resp: this.resp, flags: this.flags, i: this.i, left: Math.ceil(this.left), startedAt: this.startedAt });
   },
+  clearRun() { try { localStorage.removeItem(this.RUN); } catch (e) {} },
+  savedRun() {
+    const r = store.get(this.RUN, null);
+    if (!r || !Array.isArray(r.ids) || !r.ids.every(id => QMAP[id]) || !(r.left > 0)) return null;
+    return r;
+  },
+  readiness(h) {
+    const last2 = h.slice(-2);
+    if (last2.length === 2 && last2.every(r => r.pct >= 80)) return { ok: true, text: "Your last two runs were both at 80% or higher. You are ready to book the exam." };
+    if (h.length && h[h.length - 1].pct >= 80) return { ok: false, text: "Your latest run reached 80%. One more at that level in a row and you are ready to book." };
+    return { ok: false, text: "Book the exam once two runs in a row reach 80% or higher." };
+  },
+
+  // ---- intro ----
+  intro() {
+    this.stop(); this.state = "intro"; this.done = false; this.hero(true);
+    const h = store.get("ccdvf-mock-history", []), run = this.savedRun(), rd = this.readiness(h);
+    const recent = h.slice(-5).reverse();
+    $("#mock-area").innerHTML = `
+      ${run ? `<div class="qcard m-resume">
+        <div class="m-resume-text"><h3>You have a run in progress</h3>
+        <p class="muted">${run.ids.filter(id => run.resp[id] && run.resp[id].length).length} of ${run.ids.length} answered, ${this.fmt(run.left)} left on the clock. The clock stopped while the kit was closed.</p></div>
+        <div class="toolbar"><button class="btn" id="m-resume">Resume run</button><button class="btn ghost" id="m-discard">Discard it</button></div>
+      </div>` : ""}
+      <div class="qcard">
+        <h3>Before you start</h3>
+        <div class="facts m-facts">
+          <div class="fact"><b>${this.N}</b><span>items, weighted like the real exam</span></div>
+          <div class="fact"><b>51 min</b><span>the pace of 70 items in 120 minutes</span></div>
+          <div class="fact"><b>80%</b><span>target score before you book</span></div>
+        </div>
+        <ul class="clean">
+          <li>No feedback until you submit. Move between items, change answers, and flag any item you want to come back to.</li>
+          <li>Before you submit you get a check of anything unanswered or flagged. The run submits itself when time is up.</li>
+          <li>Need a break? Pause hides the item and stops the clock. Your run is saved, so a reload does not lose it.</li>
+        </ul>
+        <p class="muted fine m-keys">Keyboard: <kbd>A</kbd> to <kbd>D</kbd> or <kbd>1</kbd> to <kbd>4</kbd> pick an answer, <kbd>N</kbd> and <kbd>P</kbd> (or the right and left keys) move, <kbd>F</kbd> flags.</p>
+        <div class="toolbar"><button class="btn" id="m-start">${run ? "Start a new run instead" : "Start mock exam"}</button></div>
+      </div>
+      ${h.length ? `<div class="qcard">
+        <div class="m-hist-head"><h3>Recent runs</h3><span class="m-ready ${rd.ok ? "ok" : ""}">${rd.ok ? "Ready to book" : "Not ready yet"}</span></div>
+        <p class="muted fine">${rd.text}</p>
+        <div class="m-hist">${recent.map(r => `<div class="m-hrow">
+          <span class="m-hdate">${new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+          <div class="m-hbar"><i class="${r.pct >= 80 ? "ok" : ""}" style="width:${r.pct}%"></i><b class="m-hmark" aria-hidden="true"></b></div>
+          <span class="m-hpct">${r.pct}%</span></div>`).join("")}</div>
+      </div>` : ""}`;
+    $("#m-start").onclick = () => this.start();
+    if (run) {
+      $("#m-resume").onclick = () => this.resume(run);
+      $("#m-discard").onclick = () => { this.clearRun(); this.intro(); };
+    }
+  },
+
+  // ---- run ----
   draw() {
     const out = [];
     const byD = DOMAINS.map(d => ({ d, n: Math.round(d.w / 100 * this.N), pool: shuffle(Q.filter(q => q.d === d.key)) }));
@@ -3357,81 +3545,273 @@ const mock = {
     return shuffle(out);
   },
   start() {
-    this.items = this.draw(); this.resp = {}; this.i = 0; this.done = false; this.left = this.SECS;
-    clearInterval(this.t);
-    this.t = setInterval(() => { this.left--; const el = $("#m-timer"); if (el) el.textContent = this.fmt(); if (this.left <= 0) this.submit(); }, 1000);
-    this.render();
+    this.begin({ items: this.draw(), resp: {}, flags: {}, i: 0, left: this.SECS, startedAt: Date.now() });
   },
-  fmt() { const m = Math.floor(Math.max(this.left, 0) / 60), s = Math.max(this.left, 0) % 60; return `${m}:${String(s).padStart(2, "0")}`; },
-  render() {
-    const q = this.items[this.i], pick = q.pick || 1, sel = this.resp[q.id] || [];
-    const res = this.done;
-    $("#mock-area").innerHTML = `
-      <div class="toolbar" style="justify-content:space-between">
-        ${res ? `<span class="verdict">Review mode</span>` : `<span class="timer" id="m-timer">${this.fmt()}</span>`}
-        <span class="muted">${Object.keys(this.resp).length} of ${this.items.length} answered</span>
+  resume(r) {
+    this.begin({ items: r.ids.map(id => QMAP[id]), resp: r.resp || {}, flags: r.flags || {}, i: Math.min(r.i || 0, r.ids.length - 1), left: r.left, startedAt: r.startedAt || Date.now() });
+  },
+  begin(s) {
+    Object.assign(this, s, { done: false, state: "run", paused: false, filter: null, warned: {} });
+    if (this.mapOpen === null) this.mapOpen = !window.matchMedia("(max-width: 560px)").matches;
+    this.hero(false); this.save(); this.go();
+    this.render(); window.scrollTo(0, 0);
+    const card = $("#m-card"); if (card) card.focus({ preventScroll: true });
+  },
+  go() {
+    this.stop(); this.last = Date.now();
+    this.t = setInterval(() => this.tick(), 500);
+  },
+  stop() { clearInterval(this.t); this.t = null; },
+  tick() {
+    // a gap over 90 s means the computer slept or the tab was frozen: that time does not count
+    const now = Date.now(), gap = (now - this.last) / 1000; this.last = now;
+    if (gap < 90) this.left -= gap;
+    const el = $("#m-timer");
+    if (el) { el.textContent = this.fmt(); el.className = "timer" + this.timerClass(); }
+    for (const m of [10, 5, 1]) if (this.left <= m * 60 && !this.warned[m]) { this.warned[m] = 1; this.live(`${m} minute${m > 1 ? "s" : ""} left.`); }
+    if (Math.floor(this.left) % 5 === 0) this.save();
+    if (this.left <= 0) { this.left = 0; this.submit(true); }
+  },
+  timerClass() { return this.left <= 60 ? " crit" : this.left <= 300 ? " warn" : ""; },
+  pause() { this.paused = true; this.stop(); this.save(); this.render(); $("#m-unpause").focus(); },
+  unpause() { this.paused = false; this.go(); this.render(); const c = $("#m-card"); if (c) c.focus({ preventScroll: true }); },
+
+  bar() {
+    const a = this.nAnswered(), f = this.nFlagged(), n = this.items.length;
+    return `<div class="m-bar" role="region" aria-label="Exam status">
+      <span class="${"timer" + this.timerClass()}" id="m-timer" role="timer" aria-label="Time left">${this.fmt()}</span>
+      <div class="m-bar-mid">
+        <div class="m-bar-text"><span><b>${a}</b> of ${n} answered</span>${f ? `<span class="m-flagcount">${f} flagged</span>` : ""}</div>
+        <div class="progress" aria-hidden="true"><i style="width:${a / n * 100}%"></i></div>
       </div>
-      <div class="qnav">${this.items.map((x, k) => {
-        let c = k === this.i ? "current " : "";
-        if (res) c += same(this.resp[x.id] || [], x.ans) ? "right" : "wrong";
-        else if (this.resp[x.id] && this.resp[x.id].length) c += "answered";
-        return `<button class="${c}" data-m="${k}" aria-label="Item ${k + 1}">${k + 1}</button>`;
-      }).join("")}</div>
-      <div class="qcard">
-        <div class="qmeta"><span>${res ? DMAP[q.d].name : "Item " + (this.i + 1)}</span><span>${res ? "Item " + (this.i + 1) : ""}</span></div>
+      <div class="m-bar-btns">
+        ${this.paused ? "" : `<button class="btn ghost small" id="m-pause">Pause</button>`}
+        ${this.state === "run" && !this.paused ? `<button class="btn small" id="m-check">Review and submit</button>` : ""}
+      </div>
+    </div>`;
+  },
+  map(review) {
+    return `<div class="qnav" role="list">${this.items.map((x, k) => {
+      let c = k === this.i && !review ? "current " : "", st;
+      if (review) { const ok = this.isRight(x); c += ok ? "right" : "wrong"; st = ok ? "correct" : this.answered(x) ? "missed" : "not answered"; }
+      else { if (this.answered(x)) c += "answered "; st = this.answered(x) ? "answered" : "not answered"; }
+      if (this.flags[x.id]) { c += " flagged"; st += ", flagged"; }
+      return `<span role="listitem"><button class="${c}" data-m="${k}" aria-label="Item ${k + 1}, ${st}"${k === this.i && !review ? ` aria-current="true"` : ""}>${k + 1}</button></span>`;
+    }).join("")}</div>`;
+  },
+  render() {
+    if (this.state === "check") return this.renderCheck();
+    if (this.state === "results") return this.renderResults();
+    const keep = this.focusKey();
+    const q = this.items[this.i], pick = q.pick || 1, sel = this.resp[q.id] || [], n = this.items.length;
+    const flagged = !!this.flags[q.id], last = this.i === n - 1;
+    $("#mock-area").innerHTML = `
+      ${this.bar()}
+      ${this.paused ? `<div class="qcard m-paused" id="m-card" tabindex="-1">
+        <h3>Paused</h3>
+        <p class="muted">The clock is stopped at ${this.fmt()} and the item is hidden. Your run is saved.</p>
+        <div class="toolbar"><button class="btn" id="m-unpause">Resume</button></div>
+      </div>` : `
+      <details class="m-map" id="m-map" ${this.mapOpen ? "open" : ""}>
+        <summary><span>Question map</span><span class="m-legend" aria-hidden="true"><i class="lg-ans"></i>Answered <i class="lg-flag"></i>Flagged</span></summary>
+        ${this.map(false)}
+      </details>
+      <div class="qcard m-q" id="m-card" tabindex="-1" aria-labelledby="m-qlabel">
+        <div class="qmeta m-qmeta">
+          <span id="m-qlabel">Item ${this.i + 1} of ${n}</span>
+          <button class="m-flag" id="m-flag" aria-pressed="${flagged}">${flagged ? "Flagged for review" : "Flag for review"}</button>
+        </div>
         <div class="qtext">${q.q}</div>
-        ${pick > 1 ? `<div class="select-hint">Select two.</div>` : ""}
-        <div class="opts">${q.o.map((t, k) => {
-          let c = "";
-          if (res) c = q.ans.includes(k) ? "right" : (sel.includes(k) ? "wrong" : "");
-          return `<button class="opt ${c}" data-k="${k}" aria-pressed="${!res && sel.includes(k)}" ${res ? "disabled" : ""}><span class="k">${LET[k]}</span><span>${t}</span></button>`;
-        }).join("")}</div>
-        ${res ? `<div class="explain">${q.e.map((t, k) => `<div><b>${LET[k]}.</b> ${t}</div>`).join("")}</div>` : ""}
-        <div class="toolbar">
+        ${pick > 1 ? `<div class="select-hint">Select two. ${sel.length} of 2 chosen.</div>` : ""}
+        <div class="opts" role="group" aria-labelledby="m-qlabel">${q.o.map((t, k) =>
+          `<button class="opt" data-k="${k}" aria-pressed="${sel.includes(k)}"><span class="k">${LET[k]}</span><span>${t}</span></button>`).join("")}</div>
+        <div class="m-foot">
           <button class="btn ghost" id="m-prev" ${this.i === 0 ? "disabled" : ""}>Previous</button>
-          <button class="btn ghost" id="m-next" ${this.i === this.items.length - 1 ? "disabled" : ""}>Next</button>
-          ${res ? `<button class="btn" id="m-new">New mock exam</button>` : `<button class="btn" id="m-submit">Submit exam</button>`}
+          ${last ? `<button class="btn" id="m-next">Review and submit</button>` : `<button class="btn ghost" id="m-next">Next</button>`}
+        </div>
+      </div>`}
+      <div class="sr-only" aria-live="polite" id="m-live"></div>`;
+    $("#m-pause") && ($("#m-pause").onclick = () => this.pause());
+    $("#m-check") && ($("#m-check").onclick = () => this.check());
+    if (this.paused) { $("#m-unpause").onclick = () => this.unpause(); return; }
+    const map = $("#m-map"); map.ontoggle = () => { this.mapOpen = map.open; };
+    document.querySelectorAll("#m-map [data-m]").forEach(b => b.onclick = () => this.jump(+b.dataset.m, true));
+    $("#m-prev").onclick = () => this.move(-1);
+    $("#m-next").onclick = () => last ? this.check() : this.move(1);
+    $("#m-flag").onclick = () => this.flag();
+    document.querySelectorAll("#mock-area .opt").forEach(b => b.onclick = () => this.choose(+b.dataset.k));
+    this.restoreFocus(keep);
+  },
+  focusKey() {
+    const a = document.activeElement; if (!a || !$("#mock-area").contains(a)) return null;
+    if (a.dataset.k !== undefined) return `.opt[data-k="${a.dataset.k}"]`;
+    if (a.dataset.m !== undefined) return `[data-m="${a.dataset.m}"]`;
+    return a.id ? "#" + a.id : null;
+  },
+  restoreFocus(sel) {
+    if (!sel) return;
+    let el = $(sel);
+    if (!el || el.disabled) el = $("#m-card");
+    if (el) el.focus({ preventScroll: true });
+  },
+  choose(k) {
+    const q = this.items[this.i], pick = q.pick || 1; let s = this.resp[q.id] || [];
+    if (pick === 1) s = s.length === 1 && s[0] === k ? s : [k];
+    else s = s.includes(k) ? s.filter(x => x !== k) : (s.length < pick ? s.concat(k) : s);
+    this.resp[q.id] = s; this.save(); this.render();
+  },
+  flag() {
+    const q = this.items[this.i];
+    if (this.flags[q.id]) delete this.flags[q.id]; else this.flags[q.id] = 1;
+    this.save(); this.render(); this.live(this.flags[q.id] ? `Item ${this.i + 1} flagged.` : `Flag removed from item ${this.i + 1}.`);
+  },
+  move(d) { this.jump(this.i + d); },
+  jump(k, fromMap) {
+    if (k < 0 || k >= this.items.length) return;
+    this.i = k; this.save(); this.render();
+    const card = $("#m-card");
+    if (card) {
+      const top = card.getBoundingClientRect().top, bar = $(".m-bar"), barB = bar ? bar.getBoundingClientRect().bottom : 0;
+      if (top < barB || top > window.innerHeight * 0.6) card.scrollIntoView({ block: "start" });
+      if (fromMap) card.focus({ preventScroll: true });
+    }
+  },
+  key(e) {
+    if (curView !== "mock" || this.state !== "run" || this.paused) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const q = this.items[this.i], k = e.key.toLowerCase();
+    let idx = "abcde".indexOf(k); if (idx < 0 && /^[1-5]$/.test(k)) idx = +k - 1;
+    if (k.length === 1 && idx >= 0 && idx < q.o.length) { e.preventDefault(); this.choose(idx); return; }
+    if (k === "n" || e.key === "ArrowRight") { e.preventDefault(); if (this.i < this.items.length - 1) this.move(1); return; }
+    if (k === "p" || e.key === "ArrowLeft") { e.preventDefault(); this.move(-1); return; }
+    if (k === "f") { e.preventDefault(); this.flag(); }
+  },
+
+  // ---- check before submit ----
+  check() {
+    this.state = "check"; this.save(); this.render(); window.scrollTo(0, 0);
+    const h = $("#m-check-h"); if (h) h.focus({ preventScroll: true });
+  },
+  renderCheck() {
+    const un = this.items.map((q, k) => [q, k]).filter(([q]) => !this.answered(q));
+    const fl = this.items.map((q, k) => [q, k]).filter(([q]) => this.flags[q.id]);
+    const chips = list => `<div class="qnav">${list.map(([q, k]) => `<button class="${this.answered(q) ? "answered" : ""}${this.flags[q.id] ? " flagged" : ""}" data-m="${k}" aria-label="Go to item ${k + 1}">${k + 1}</button>`).join("")}</div>`;
+    $("#mock-area").innerHTML = `
+      ${this.bar()}
+      <div class="qcard">
+        <h3 id="m-check-h" tabindex="-1">Check before you submit</h3>
+        <p class="muted">${!un.length && !fl.length ? "Every item has an answer and nothing is flagged." : "Pick an item to go back to it. Your answers are kept."}</p>
+        ${un.length ? `<div class="m-check-group"><div class="m-check-label">Not answered yet <span class="muted">(these count as wrong)</span></div>${chips(un)}</div>` : ""}
+        ${fl.length ? `<div class="m-check-group"><div class="m-check-label">Flagged for review</div>${chips(fl)}</div>` : ""}
+        <div class="m-foot">
+          <button class="btn ghost" id="m-back">Back to the items</button>
+          <button class="btn" id="m-submit">Submit exam</button>
         </div>
       </div>
-      <div id="m-result"></div>`;
-    document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { this.i = +b.dataset.m; this.render(); });
-    $("#m-prev").onclick = () => { this.i--; this.render(); };
-    $("#m-next").onclick = () => { this.i++; this.render(); };
-    if (res) { $("#m-new").onclick = () => this.intro(); this.renderResult(); return; }
-    $("#m-submit").onclick = () => {
-      const missing = this.items.length - Object.keys(this.resp).filter(k => this.resp[k].length).length;
-      const btn = $("#m-submit");
-      if (missing && btn.dataset.confirm !== "1") { btn.dataset.confirm = "1"; btn.textContent = `${missing} unanswered. Submit anyway`; return; }
-      this.submit();
-    };
-    document.querySelectorAll("#mock-area .opt").forEach(b => b.onclick = () => {
-      const k = +b.dataset.k; let s = this.resp[q.id] || [];
-      if (pick === 1) s = [k]; else s = s.includes(k) ? s.filter(x => x !== k) : (s.length < pick ? s.concat(k) : s);
-      this.resp[q.id] = s; this.render();
+      <div class="sr-only" aria-live="polite" id="m-live"></div>`;
+    $("#m-pause").onclick = () => { this.state = "run"; this.pause(); };
+    $("#m-back").onclick = () => { this.state = "run"; this.render(); };
+    $("#m-submit").onclick = () => this.submit(false);
+    document.querySelectorAll("#mock-area [data-m]").forEach(b => b.onclick = () => { this.state = "run"; this.jump(+b.dataset.m, true); });
+  },
+
+  // ---- submit and results ----
+  submit(timeUp) {
+    if (this.done) return;
+    this.stop(); this.done = true; this.state = "results"; this.paused = false; this.clearRun();
+    this.used = this.SECS - Math.max(0, this.left); this.timeUp = !!timeUp;
+    const right = this.items.filter(q => this.isRight(q)).length;
+    const pct = Math.round(right / this.items.length * 100);
+    const doms = {};
+    this.items.forEach(q => { const d = doms[q.d] || (doms[q.d] = [0, 0]); d[1]++; if (this.isRight(q)) d[0]++; });
+    const h = store.get("ccdvf-mock-history", []);
+    this.prev = h.length ? h[h.length - 1].pct : null;
+    h.push({ pct, at: Date.now(), right, total: this.items.length, used: Math.round(this.used), doms });
+    store.set("ccdvf-mock-history", h);
+    game.onMock(pct, this.left);
+    this.filter = right < this.items.length ? "missed" : "all";
+    this.render(); window.scrollTo(0, 0);
+    const s = $("#m-score"); if (s) s.focus({ preventScroll: true });
+  },
+  renderResults() {
+    const n = this.items.length, right = this.items.filter(q => this.isRight(q)).length;
+    const pct = Math.round(right / n * 100), pass = pct >= 80;
+    const h = store.get("ccdvf-mock-history", []), rd = this.readiness(h);
+    const delta = this.prev === null || this.prev === undefined ? "" : pct === this.prev ? "Same as your last run." : `${Math.abs(pct - this.prev)} points ${pct > this.prev ? "up" : "down"} on your last run.`;
+    const rows = DOMAINS.map(d => {
+      const qs = this.items.filter(q => q.d === d.key); if (!qs.length) return null;
+      const r = qs.filter(q => this.isRight(q)).length;
+      return { d, r, n: qs.length, p: Math.round(r / qs.length * 100) };
+    }).filter(Boolean).sort((a, b) => a.p - b.p || b.d.w - a.d.w);
+    const counts = { all: n, missed: n - right, flagged: this.nFlagged() };
+    const shown = this.items.map((q, k) => [q, k]).filter(([q]) =>
+      this.filter === "missed" ? !this.isRight(q) : this.filter === "flagged" ? !!this.flags[q.id] : true);
+    $("#mock-area").innerHTML = `
+      <div class="qcard m-result">
+        <div class="eyebrow">Mock exam result${this.timeUp ? ", submitted when time ran out" : ""}</div>
+        <div class="m-score-row">
+          <div class="big-score ${pass ? "ok" : "no"}" id="m-score" tabindex="-1">${pct}%</div>
+          <div class="m-score-side">
+            <b class="verdict ${pass ? "ok" : "no"}">${pass ? "At or above the 80% target" : "Below the 80% target"}</b>
+            <span class="muted">${right} of ${n} correct in ${this.dur(this.used)}. ${delta}</span>
+          </div>
+        </div>
+        <div class="m-target" aria-hidden="true"><i class="${pass ? "ok" : ""}" style="width:${pct}%"></i><b></b></div>
+        <p class="muted">${rd.text} The real exam reports a scaled score where 720 passes; this percentage is a readiness signal, not a conversion.</p>
+        <div class="toolbar"><button class="btn" id="m-new">Start a new mock exam</button><button class="btn ghost" id="m-torev">Review the items</button></div>
+      </div>
+      <div class="qcard">
+        <h3>By domain, weakest first</h3>
+        <div class="m-doms">${rows.map(x => `<div class="m-dom">
+          <div class="m-dom-top"><span>${x.d.name}</span><b>${x.r} of ${x.n}</b></div>
+          <div class="progress"><i class="${x.p >= 80 ? "ok" : x.p < 50 ? "low" : ""}" style="width:${x.p}%"></i></div>
+          ${x.p < 80 ? `<div class="m-dom-links"><a href="#/guides/${x.d.key}">Read the guide</a><a href="#/practice/${x.d.key}">Practice this domain</a></div>` : ""}
+        </div>`).join("")}</div>
+      </div>
+      <div class="stack" id="review">
+        <div class="m-rev-head">
+          <h3>Item review</h3>
+          <div class="guide-nav" role="group" aria-label="Show items">${[["missed", "Missed"], ["flagged", "Flagged"], ["all", "All"]].map(([k, l]) =>
+            `<button class="chip" data-f="${k}" aria-pressed="${this.filter === k}" ${counts[k] ? "" : "disabled"}>${l} <span class="w">${counts[k]}</span></button>`).join("")}</div>
+        </div>
+        ${this.map(true)}
+        <div class="m-rev-list">${shown.length ? shown.map(([q, k]) => this.reviewItem(q, k)).join("") : `<p class="muted">Nothing to show here.</p>`}</div>
+      </div>`;
+    $("#m-new").onclick = () => { this.intro(); window.scrollTo(0, 0); };
+    $("#m-torev").onclick = () => { $("#review").scrollIntoView({ block: "start" }); const c = $("#review [data-f][aria-pressed=true]"); if (c) c.focus({ preventScroll: true }); };
+    document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { this.filter = b.dataset.f; this.render(); const c = $(`[data-f="${this.filter}"]`); if (c) c.focus(); });
+    document.querySelectorAll("#review .qnav [data-m]").forEach(b => b.onclick = () => {
+      const k = +b.dataset.m; let el = $("#m-rev-" + k);
+      if (!el) { this.filter = "all"; this.render(); el = $("#m-rev-" + k); }
+      el.open = true; el.scrollIntoView({ block: "start" }); el.querySelector("summary").focus({ preventScroll: true });
     });
   },
-  submit() {
-    clearInterval(this.t); this.done = true; this.i = 0;
-    const right = this.items.filter(q => same(this.resp[q.id] || [], q.ans)).length;
-    const pct = Math.round(right / this.items.length * 100);
-    const h = store.get("ccdvf-mock-history", []); h.push({ pct, at: Date.now() }); store.set("ccdvf-mock-history", h);
-    game.onMock(pct, this.left);
-    this.render();
-  },
-  renderResult() {
-    const right = this.items.filter(q => same(this.resp[q.id] || [], q.ans)).length;
-    const pct = Math.round(right / this.items.length * 100);
-    const rows = DOMAINS.map(d => {
-      const qs = this.items.filter(q => q.d === d.key); if (!qs.length) return "";
-      const r = qs.filter(q => same(this.resp[q.id] || [], q.ans)).length;
-      const p = Math.round(r / qs.length * 100);
-      return `<div class="stat"><span>${d.name}</span><b>${r} of ${qs.length}</b><div class="progress"><i style="width:${p}%"></i></div></div>`;
-    }).join("");
-    $("#m-result").innerHTML = `<div class="qcard"><div class="verdict ${pct >= 80 ? "ok" : "no"}" style="font-size:1.4rem">${pct}% correct (${right} of ${this.items.length})</div>
-      <p class="muted">${pct >= 80 ? "At or above the 80% target. Two runs like this in a row and you are ready to book." : "Below the 80% target. Reread the guides for your weakest domains below, then drill them in the practice quiz."} The real exam reports a scaled score where 720 passes; this percentage is a readiness signal, not a conversion.</p>
-      <div class="stats">${rows}</div></div>`;
+  reviewItem(q, k) {
+    const sel = this.resp[q.id] || [], ok = this.isRight(q), ans = sel.length > 0;
+    const status = ok ? "Correct" : ans ? "Missed" : "Not answered";
+    return `<details class="m-rev ${ok ? "ok" : "no"}" id="m-rev-${k}" ${ok ? "" : "open"}>
+      <summary>
+        <span class="m-rev-n">${k + 1}</span>
+        <span class="m-rev-title"><span class="m-rev-q">${q.q.replace(/<[^>]+>/g, "")}</span><span class="muted fine">${DMAP[q.d].name}${this.flags[q.id] ? ", flagged" : ""}</span></span>
+        <span class="m-rev-st ${ok ? "ok" : "no"}">${status}</span>
+      </summary>
+      <div class="m-rev-body">
+        <div class="qtext">${q.q}</div>
+        <div class="opts">${q.o.map((t, j) => {
+          const isAns = q.ans.includes(j), isSel = sel.includes(j);
+          const c = isAns ? "right" : isSel ? "wrong" : "";
+          const tag = isAns && isSel ? "Your answer, correct" : isAns ? "Correct answer" : isSel ? "Your answer" : "";
+          return `<div class="opt m-ropt ${c}"><span class="k">${LET[j]}</span><span class="m-ropt-t">${t}</span>${tag ? `<span class="m-tag">${tag}</span>` : ""}</div>`;
+        }).join("")}</div>
+        <div class="explain">${q.e.map((t, j) => `<div><b>${LET[j]}.</b> ${t}</div>`).join("")}</div>
+      </div>
+    </details>`;
   },
 };
+document.addEventListener("keydown", e => mock.key(e));
+window.addEventListener("pagehide", () => mock.save());
+document.addEventListener("visibilitychange", () => { if (document.hidden) mock.save(); });
 
 // ---------- folding ----------
 // A section marked done (a guide read, a lab step or setup step ticked) folds down to its header.
